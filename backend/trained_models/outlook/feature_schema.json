@@ -1,0 +1,53 @@
+{
+  "version": "aquasense-monthly-direct-v1",
+  "feature_order": [
+    "city",
+    "target_season",
+    "latitude",
+    "longitude",
+    "issue_year",
+    "target_year",
+    "issue_sin",
+    "issue_cos",
+    "target_sin",
+    "target_cos",
+    "horizon",
+    "rain_1m_mm",
+    "rain_3m_mm",
+    "rain_6m_mm",
+    "rain_12m_mm",
+    "persistence_mm",
+    "climatology_mean_mm",
+    "climatology_median_mm"
+  ],
+  "categorical": [
+    "city",
+    "target_season"
+  ],
+  "numeric": [
+    "latitude",
+    "longitude",
+    "issue_year",
+    "target_year",
+    "issue_sin",
+    "issue_cos",
+    "target_sin",
+    "target_cos",
+    "horizon",
+    "rain_1m_mm",
+    "rain_3m_mm",
+    "rain_6m_mm",
+    "rain_12m_mm",
+    "persistence_mm",
+    "climatology_mean_mm",
+    "climatology_median_mm"
+  ],
+  "target": "Rainfall total (mm) of the complete target calendar month at the sampled city coordinate.",
+  "feature_cutoff": "Last day of the month before the issue month.",
+  "rolling_features": "Observed sums over the last 1, 3, 6 and 12 complete consecutive months.",
+  "persistence_mm": "Most recent available completed total for the target calendar month.",
+  "climatology_features": "Historical city/target-month mean and median. Computed before issue for training, frozen at fold cutoff during evaluation.",
+  "cyclical_features": "Sine and cosine of 2\u03c0 times calendar month divided by 12.",
+  "horizon": "Direct lead 1 to 12 relative to the issue month.",
+  "preprocessing": "Fitted one-hot encoding for city and target season; standard scaling for numeric features."
+}

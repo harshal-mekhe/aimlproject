@@ -13,6 +13,7 @@ from .config import Settings
 from .schemas import CityRequest, HistoricalRequest, problem
 from .services.dataset_service import DatasetService, MASTER, records
 from .services.model_service import ModelService
+from .services.outlook_service import OutlookService
 from .services.prediction_service import observation, predict
 from .services.weather_service import get_current
 
@@ -32,6 +33,12 @@ def create_app(settings=None):
         state.report = (
             state.models.report(state.dataset) if state.dataset is not None else {}
         )
+        state.outlook, state.outlook_error = None, None
+        if state.dataset is not None:
+            try:
+                state.outlook = OutlookService(state.dataset, settings.model_dir)
+            except (OSError, ValueError, KeyError) as exc:
+                state.outlook_error = str(exc)
         yield
 
     app = FastAPI(title="AquaSense AI", version="2.0", lifespan=lifespan)
@@ -159,6 +166,37 @@ def create_app(settings=None):
     @app.post("/api/predict/current")
     def current(request: CityRequest):
         return predict(app.state.models, current_row(request.city), current=True)
+
+    def monthly_service():
+        data()
+        if app.state.outlook is None:
+            raise problem(
+                503,
+                "model_unavailable",
+                app.state.outlook_error or "Monthly outlook artifact unavailable.",
+            )
+        return app.state.outlook
+
+    @app.get("/api/outlook/locations")
+    def outlook_locations():
+        return data().locations
+
+    @app.get("/api/outlook/model-info")
+    def outlook_model_info():
+        return monthly_service().info
+
+    @app.get("/api/outlook/backtest-results")
+    def outlook_backtest():
+        service = monthly_service()
+        return {
+            "leads": service.scores,
+            "per_horizon": service.report["per_horizon"],
+            "folds": service.report["folds"],
+        }
+
+    @app.post("/api/outlook/12-months")
+    def outlook_year(request: CityRequest):
+        return monthly_service().outlook(request.city)
 
     return app
 

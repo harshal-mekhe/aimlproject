@@ -1,0 +1,8 @@
+{
+  "version": "aquasense-monthly-direct-v1",
+  "sklearn_version": "1.8.0",
+  "artifact_sha256": "72aefb4023e069cd7d0bf489ec3d023a2a0d5c160b200a38f5f868f882eee8e2",
+  "source_sha256": "36cd90e3b4eb214434132584ae7c13f51f4a8fce04d1788fd1c54894a57f79b5",
+  "trained_through": "2025-12",
+  "artifact_file": "aquasense_12_month_outlook.pkl"
+}

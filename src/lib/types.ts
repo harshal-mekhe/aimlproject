@@ -1,6 +1,7 @@
 export type ModelKind =
   "regression" | "classification" | "ensemble" | "clustering";
-export type Page = "overview" | "dataset" | ModelKind | "prediction";
+export type Page =
+  "overview" | "dataset" | ModelKind | "prediction" | "outlook";
 export type Role =
   | "city"
   | "date"

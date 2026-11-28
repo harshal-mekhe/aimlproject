@@ -1,3 +1,14 @@
+import {
+  currentReference,
+  issueMonth,
+  type AnnualReferences,
+} from "./outlookCalendar";
+import type {
+  Outlook,
+  OutlookInfo,
+  OutlookLocation,
+  LeadScore,
+} from "./outlook";
 import type {
   ApiErrorResponse,
   DatasetSummary,
@@ -51,6 +62,40 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   summary: () =>
     json<DatasetSummary>(archiveMode ? "/summary.json" : "/dataset/summary"),
+  outlookLocations: (signal?: AbortSignal) =>
+    json<OutlookLocation[]>(
+      archiveMode ? "/outlook/locations.json" : "/outlook/locations",
+      { signal },
+    ),
+  outlookInfo: (signal?: AbortSignal) =>
+    json<OutlookInfo>(
+      archiveMode ? "/outlook/model-info.json" : "/outlook/model-info",
+      { signal },
+    ),
+  outlookScores: (signal?: AbortSignal) =>
+    json<{ leads: LeadScore[] }>(
+      archiveMode
+        ? "/outlook/backtest-results.json"
+        : "/outlook/backtest-results",
+      { signal },
+    ),
+  outlook: async (city: string, signal: AbortSignal) => {
+    if (!archiveMode)
+      return json<Outlook>("/outlook/12-months", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city }),
+        signal,
+      });
+    const name = encodeURIComponent(city) + ".json",
+      saved = await json<Outlook>("/outlook/cities/" + name, { signal }),
+      now = new Date();
+    if (saved.forecast_origin === issueMonth(now)) return saved;
+    const refs = await json<AnnualReferences>("/outlook/references/" + name, {
+      signal,
+    });
+    return currentReference(saved, refs, now);
+  },
   status: () => json<BackendStatus>(archiveMode ? "/manifest.json" : "/health"),
   schema: () =>
     json<FeatureSchema>(archiveMode ? "/schema.json" : "/dataset/columns"),

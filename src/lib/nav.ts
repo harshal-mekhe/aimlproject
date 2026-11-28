@@ -6,6 +6,7 @@ import {
   Layers3,
   ScatterChart,
   CloudRain,
+  CalendarRange,
 } from "lucide-react";
 import type { Page } from "./types";
 export const links = [
@@ -49,6 +50,12 @@ export const links = [
     id: "prediction",
     name: "Rainfall Prediction",
     icon: CloudRain,
+    group: "Prediction",
+  },
+  {
+    id: "outlook",
+    name: "12-Month Outlook",
+    icon: CalendarRange,
     group: "Prediction",
   },
 ] as const;

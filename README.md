@@ -2,7 +2,7 @@
 
 ## Maharashtra Rainfall Prediction and Weather Pattern Analysis
 
-AquaSense is a seven-section React and TypeScript dashboard backed by Python FastAPI. It loads the supplied master CSV and runs trusted, fitted scikit-learn 1.8.0 pipelines. Historical prediction works offline after dependencies are installed. Current mode checks the Open-Meteo Historical Archive for a complete, compatible observation window.
+AquaSense is an eight-section React and TypeScript dashboard backed by Python FastAPI. It loads the supplied master CSV and runs trusted, fitted scikit-learn 1.8.0 pipelines. Historical prediction works offline after dependencies are installed. Current mode checks the Open-Meteo Historical Archive for a complete, compatible observation window.
 
 ### What works
 
@@ -58,7 +58,7 @@ For example, set `$env:AQUASENSE_DATA_DIR = 'D:\AquaSense\data'` in the backend 
 
 ```text
 src/
-  pages/                 Overview, Dataset, four model sections and Prediction
+  pages/                 Overview, Dataset, four model sections, Prediction and Outlook
   components/            Existing navigation, table, chart, metric and explanation components
   lib/                   Typed contracts, API client, dataset import and archive reader
 backend/
@@ -101,13 +101,15 @@ Only one shared supervised schema was supplied. Its 27 inputs match the fitted r
 6. **Clustering** shows actual assignments, a two-dimensional projection, cluster characteristics and city-level proportions/counts. Lower/higher fitted centroid rainfall determines the interpretation. The system does not forecast next-day weather from the cluster.
 7. **Rainfall Prediction** accepts a city and observation date, displays the underlying record, then runs the available pipelines. Signed error equals the displayed estimate minus actual rainfall. Next-day observations are looked up independently using city and calendar date. A missing subsequent record yields an unknown outcome.
 
+8. **12-Month Rainfall Outlook** displays the next twelve calendar months for any supported city, historical ranges, an annual comparison, backtest scores and available external seasonal totals.
+
 **Reproducible Pune example.** Select Pune and 15 July 2025. For 16 July the regression estimate is 19.36 mm, with an error of +17.86 mm against the recorded 1.50 mm. KNN gives Rain with an estimated probability of 1.00. The input observation is cluster 1, wetter conditions. These values were obtained through the historical FastAPI endpoint.
 
 For current mode, select **Latest completed day** in the local FastAPI edition. The active date is determined in Asia/Kolkata. An observation from yesterday predicts its immediately following calendar day, which is today when the application checks the archive. The UI only enables inference once the input is verified. Missing or delayed fields, incompatible units, stale dates, grid changes and upstream failures produce an explanation. No forecast feed fills gaps.
 
 ## Evaluation and provenance
 
-Original model-specific training reports, original cluster sampling indices, alternate-algorithm evaluation files and cluster profiles were not supplied. Applicable metrics are computed at startup from the actual data and existing pipelines. No estimator is retrained. A PCA projection is calculated for visualization only. A K-selection curve would require original experiment results and is left unavailable.
+Original model-specific training reports, original cluster sampling indices, alternate-algorithm evaluation files and cluster profiles were not supplied. Applicable metrics are computed at startup from the actual data and existing pipelines. Evaluation uses the supplied next-day and clustering estimators as fitted. A PCA projection is calculated for visualization only. A K-selection curve would require original experiment results and is left unavailable.
 
 On **8,760 city-target dates in 2025**, Polynomial Ridge has MAE **3.180 mm**, RMSE **7.130 mm** and R² **0.4271**. KNN has accuracy **87.99%**, macro-F1 **0.8695** and Rain recall **85.52%**. The confusion matrix is `[[5092, 609], [443, 2616]]`, with actual class on rows and predicted class on columns, ordered No Rain, Rain. The date split uses the prediction target date. A 31 December 2024 input is included in the 2025 test period.
 
@@ -141,7 +143,7 @@ Partial results preserve successful pipelines. Each unavailable output is null a
 npm run build
 ```
 
-The nine integration tests verify real file coverage, supervised/master alignment, true historical inference, exact fitted feature sets, target exclusion, date boundaries, actual next-day lookup, chart and confusion-matrix evidence, imputation, unsupported cities, missing files, current feature reconstruction, upstream failure and independent application restart.
+The original nine integration tests verify real file coverage, supervised/master alignment, true historical inference, exact fitted feature sets, target exclusion, date boundaries, actual next-day lookup, chart and confusion-matrix evidence, imputation, unsupported cities, missing files, current feature reconstruction, upstream failure and independent application restart.
 
 | Symptom                                               | Check                                                                                                                                     |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -157,3 +159,58 @@ The nine integration tests verify real file coverage, supervised/master alignmen
 ### Reproduce a static replay
 
 Run `.\.venv\Scripts\python.exe scripts\export_archive.py` from the project root. This validates both datasets and runs each available fitted pipeline against every master row, keeping its original date and location. Set `$env:VITE_HISTORICAL_ARCHIVE='1'`, leave `VITE_API_BASE_URL` unset and build. Remove the archive variable or set it to 0 for normal on-demand FastAPI development.
+
+## Twelve-month rainfall outlook
+
+Open **12-Month Rainfall Outlook** in the sidebar. The selector covers all 24 city-coordinate locations. **Backtesting** lists each lead's error and baseline comparison. **Method and sources** explains the selection and lists the available ECMWF seasonal forecasts separately.
+
+### Forecast dates and inputs
+
+The issue month follows the Asia/Kolkata calendar. An issue in November 2026 uses observations available through October and estimates December 2026 through November 2027. The daily master is aggregated into rainfall totals in millimetres. A monthly total requires one valid value on every calendar day at that city. The original master contributes 2,016 complete city-months, including leap days, from 61,368 observations.
+
+Each training row identifies a city, issue month, future target month and lead. Inputs include coordinates, calendar terms, season, 1-, 3-, 6- and 12-month rainfall sums, last available same-calendar-month rainfall and historical mean and median. Climatology for a training row uses earlier observations only. When issuing a forecast, the local server verifies recent complete observation months if the selected method needs them. Missing inputs activate the labelled historical fallback for the affected lead.
+
+### Training and evaluation
+
+Three pooled direct regressors learned deviations from a city’s historical calendar-month median. Each generates an estimate directly for the requested lead. The experiment compared Ridge, Extra Trees and histogram gradient boosting with the city-month mean, median and seasonal persistence. Candidate selection used three expanding chronological folds with target blocks in July–December 2022, January–June 2023 and July–December 2023. Each fold froze preprocessing and reference statistics before its earliest forecast origin. The model selection rule required a 5% improvement in pooled MAE over the best baseline, lower MAE in all three blocks, and pooled RMSE within 3% of the baseline.
+
+No ML candidate met that rule. Seasonal median supplied leads 1–11. Lead 12 used seasonal persistence, meaning the most recent observed total for the target calendar month. The separate 2025 test used a December 2023 fitting cutoff, with 288 city-month outcomes per lead. Selection was locked before examining those outcomes. The deployment fit then used all January 2019–December 2025 records, yielding 18,864 direct training examples. The saved Extra Trees preprocessing and regressor serve as the best pooled ML benchmark from validation.
+
+| Lead in months | Selected method | 2025 MAE (mm) | RMSE (mm) | Signed bias (mm) | MAE skill vs seasonal mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1–11, each | Historical monthly median | 46.55 | 87.81 | −13.66 | +0.19% |
+| 12 | Seasonal persistence | 75.44 | 127.58 | −33.75 | −61.76% |
+
+A negative bias means the estimates were too low on average. The seasonal mean attained 46.64 mm MAE. Across all leads the locked choices had 48.96 mm MAE. The same 288 outcomes appear at all twelve leads, and nearby cities share weather systems. Treating those repeated forecasts as independent would exaggerate the evidence.
+
+The band is the empirical 10th–90th percentile for that city and calendar month. In the final deployment reference there are seven observations per calendar month. The historical bands included 53.82% of held-out outcomes. The annual point estimate adds twelve monthly estimates. Its historical comparison uses the median of complete 12-month spans beginning in the same calendar month. The annual estimate has no calibrated interval.
+
+### Files, API and reproduction
+
+| Location | Contents |
+| --- | --- |
+| backend/app/services/monthly_training.py | Daily aggregation, origin-safe examples, model comparison, blocked backtests and direct prediction |
+| backend/app/services/outlook_service.py | Trusted artifact loading, checksum checks, fallback, monthly and annual outputs |
+| backend/app/services/outlook_sources.py | Recent archive coverage and optional external seasonal data |
+| backend/trained_models/outlook/aquasense_12_month_outlook.pkl | Versioned fitted preprocessing, ML benchmark, selected method by lead and historical references |
+| backend/trained_models/outlook | Feature schema, model version, training report with all model comparisons, monthly summaries and backtest records |
+| src/pages/Outlook.tsx | Location selector, time series, per-month table, backtests and source details |
+
+| Method | Path | Response |
+| --- | --- | --- |
+| GET | /api/outlook/locations | Valid identifiers and coordinates |
+| GET | /api/outlook/model-info | Dates, version, features of the experiment, fitted methods and limitations |
+| POST | /api/outlook/12-months | Send `{"city":"Pune"}` for a dated 12-month outlook with method, range, actual test skill, annual comparison and separate provider results |
+| GET | /api/outlook/backtest-results | Lead-level scores, validation and test comparisons, fold definitions and baseline evidence |
+
+Use the Windows setup above to run the bundled fitted model. The following commands reproduce the separate monthly experiment and static export from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\train_monthly_outlook.py
+.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+.\.venv\Scripts\python.exe scripts\export_monthly_outlook.py
+```
+
+Set `AQUASENSE_TEST_NETWORK=1` to include live provider checks. The local application supports on-demand requests. The hosted edition displays dated FastAPI exports. After a published issue expires, it displays the current twelve calendar months using historical medians and labelled ranges until a fresh export is published. The local backend checks for a same-issue provider forecast and accepts only full target months. The November 2026 issue included six complete ECMWF SEAS5 months, December 2026–May 2027. Coverage changes with each provider run.
+
+External seasonal values come from the ECMWF ensemble mean delivered by Open-Meteo under CC BY 4.0. They are displayed as a separate comparison. [ECMWF seasonal guidance](https://www.ecmwf.int/en/forecasts/documentation-and-support/seasonal) · [Open-Meteo seasonal API](https://open-meteo.com/en/docs/seasonal-forecast-api)

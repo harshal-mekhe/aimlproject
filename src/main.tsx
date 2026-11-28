@@ -16,6 +16,9 @@ const ModelPage = lazy(() =>
 const PredictionPage = lazy(() =>
   import("./pages/Prediction").then((m) => ({ default: m.PredictionPage })),
 );
+const OutlookPage = lazy(() =>
+  import("./pages/Outlook").then((m) => ({ default: m.OutlookPage })),
+);
 function App() {
   const [page, setPage] = useState(currentPage),
     [drawer, setDrawer] = useState(false),
@@ -64,6 +67,8 @@ function App() {
               <DatasetPage />
             ) : page === "prediction" ? (
               <PredictionPage />
+            ) : page === "outlook" ? (
+              <OutlookPage />
             ) : (
               <ModelPage kind={page} />
             )}
