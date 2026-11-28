@@ -11,7 +11,7 @@ type ModelGuide = {
   strength: string;
   limitation: string;
   methods: [string, string][];
-  metrics: [string, string, number, string][];
+  metrics: [string, string, string][];
   sample: string;
 };
 export const guides: Record<ModelKind, ModelGuide> = {
@@ -47,9 +47,9 @@ export const guides: Record<ModelKind, ModelGuide> = {
       ],
     ],
     metrics: [
-      ["mae", "MAE", 3.18, "mm"],
-      ["rmse", "RMSE", 7.13, "mm"],
-      ["r2", "R²", 0.427, ""],
+      ["mae", "MAE", "mm"],
+      ["rmse", "RMSE", "mm"],
+      ["r2", "R²", ""],
     ],
     sample: "Held-out 2025 test set",
   },
@@ -93,9 +93,9 @@ export const guides: Record<ModelKind, ModelGuide> = {
       ],
     ],
     metrics: [
-      ["accuracy", "Accuracy", 0.8799, "%"],
-      ["macro_f1", "Macro-F1", 0.869, ""],
-      ["rain_recall", "Rain recall", 0.8552, "%"],
+      ["accuracy", "Accuracy", "%"],
+      ["macro_f1", "Macro-F1", ""],
+      ["rain_recall", "Rain recall", "%"],
     ],
     sample: "Held-out 2025 test set",
   },
@@ -131,9 +131,9 @@ export const guides: Record<ModelKind, ModelGuide> = {
       ],
     ],
     metrics: [
-      ["mae", "MAE", 3.02, "mm"],
-      ["rmse", "RMSE", 7.01, "mm"],
-      ["r2", "R²", 0.445, ""],
+      ["mae", "MAE", "mm"],
+      ["rmse", "RMSE", "mm"],
+      ["r2", "R²", ""],
     ],
     sample: "Held-out 2025 test set",
   },
@@ -178,8 +178,8 @@ export const guides: Record<ModelKind, ModelGuide> = {
       ],
     ],
     metrics: [
-      ["silhouette", "Silhouette", 0.367, ""],
-      ["davies_bouldin", "Davies–Bouldin", 1.119, ""],
+      ["silhouette", "Silhouette", ""],
+      ["davies_bouldin", "Davies–Bouldin", ""],
     ],
     sample: "Sampled training observations",
   },

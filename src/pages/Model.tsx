@@ -48,9 +48,18 @@ export function ModelPage({ kind }: { kind: ModelKind }) {
           <i
             className={"dot " + (status?.models?.[kind] ? "green" : "amber")}
           />
-          {status?.models?.[kind] ? "Model connected" : "Model not connected"}
+          {status?.models?.[kind]
+            ? status.delivery === "archive"
+              ? "Saved model runs"
+              : "Model connected"
+            : "Model unavailable"}
         </span>
       </section>
+      {status?.model_errors?.[kind] && (
+        <div className="notice">
+          {status.model_errors[kind]}. This model has no available outputs.
+        </div>
+      )}
       <ModelMetrics kind={kind} meta={meta} />
       <Tabs
         items={["Explanation", "Algorithm comparison", "Evaluation charts"]}
@@ -59,16 +68,50 @@ export function ModelPage({ kind }: { kind: ModelKind }) {
       />
       <div className="stack">
         {tab === "Explanation" ? (
-          <ModelExplanation kind={kind} />
+          <>
+            <ModelExplanation kind={kind} />
+            {meta?.features && (
+              <Panel title="Verified model inputs">
+                <p>
+                  {meta.feature_schema_source} · {meta.features.length} ordered
+                  features
+                </p>
+                <div className="feature-chips">
+                  {meta.features.map((f) => (
+                    <code key={f}>{f}</code>
+                  ))}
+                </div>
+              </Panel>
+            )}
+            {meta?.centroid_rainfall_mm && (
+              <Panel title="Fitted cluster interpretation">
+                <p>
+                  {meta.label_source}.{" "}
+                  {Object.entries(meta.centroid_rainfall_mm)
+                    .map(
+                      ([k, v]) =>
+                        "Cluster " +
+                        k +
+                        " (" +
+                        meta.cluster_labels?.[k] +
+                        "): " +
+                        v.toFixed(2) +
+                        " mm",
+                    )
+                    .join(" · ")}
+                  .
+                </p>
+              </Panel>
+            )}
+          </>
         ) : tab === "Algorithm comparison" ? (
           <>
             <ModelComparison kind={kind} meta={meta} />
             {kind === "ensemble" && (
               <Panel title="Regression vs ensemble">
                 <p>
-                  {report.regression && report.ensemble
-                    ? "Metrics from the connected training report. Check evaluation periods before comparing."
-                    : "Approximate historical reference, held-out 2025 test set."}
+                  Available estimates use the same 2025 target-date evaluation.
+                  A dash indicates an unavailable evaluation.
                 </p>
                 <div className="table-wrap">
                   <table>
@@ -84,11 +127,9 @@ export function ModelPage({ kind }: { kind: ModelKind }) {
                       {(["regression", "ensemble"] as const).map((k) => (
                         <tr key={k}>
                           <td>{guides[k].selected}</td>
-                          {guides[k].metrics.map(([key, , ,], i) => (
+                          {guides[k].metrics.map(([key]) => (
                             <td key={key}>
-                              {report.regression && report.ensemble
-                                ? (report[k]?.metrics[key] ?? "—")
-                                : "≈ " + guides[k].metrics[i][2]}
+                              {report[k]?.metrics[key]?.toFixed(3) ?? "—"}
                             </td>
                           ))}
                         </tr>

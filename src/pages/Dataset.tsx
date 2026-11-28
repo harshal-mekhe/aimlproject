@@ -103,9 +103,27 @@ function ImportDialog({ close }: { close: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const fields = json
-        ? validateSchema(JSON.parse(await json.text()))
-        : schema;
+      let fields = schema;
+      if (json) {
+        const supplied = JSON.parse(await json.text());
+        if (
+          Array.isArray(supplied.feature_numeric) &&
+          Array.isArray(supplied.feature_categorical) &&
+          !supplied.columns
+        ) {
+          const known = new Set(schema?.columns.map((c) => c.name) ?? []);
+          if (
+            !schema ||
+            ![
+              ...supplied.feature_numeric,
+              ...supplied.feature_categorical,
+            ].every((f) => known.has(f))
+          )
+            throw Error(
+              "The supervised training schema requires the matching master column definitions.",
+            );
+        } else fields = validateSchema(supplied);
+      }
       const d = parseDataset(await csv.text(), fields, csv.name, "local");
       setData(d);
       close();
@@ -189,26 +207,26 @@ export function DatasetPage() {
         <h2>Dataset overview</h2>
         <span className="reference">
           <i className={"dot " + (data ? "green" : "amber")} />
-          {data ? "Dataset connected" : "Expected reference values"}
+          {data ? "Dataset connected" : "Awaiting dataset"}
         </span>
       </div>
       <div className="stats">
         <DatasetStatCard
           icon={Database}
           color="blue"
-          value={(s?.records ?? 61368).toLocaleString("en-US")}
+          value={s?.records.toLocaleString("en-US") ?? "—"}
           label="Total records"
         />
         <DatasetStatCard
           icon={Layers3}
           color="violet"
-          value={String(s?.columns ?? 40)}
+          value={String(s?.columns ?? "—")}
           label="Columns"
         />
         <DatasetStatCard
           icon={MapPin}
           color="teal"
-          value={s ? String(s.locations ?? "—") : "24"}
+          value={s ? String(s.locations ?? "—") : "—"}
           label="Locations"
         />
         <DatasetStatCard
@@ -219,7 +237,7 @@ export function DatasetPage() {
               ? s.from && s.to
                 ? s.from.slice(0, 4) + "–" + s.to.slice(0, 4)
                 : "—"
-              : "2019–2025"
+              : "—"
           }
           label="Study period"
         />
@@ -250,26 +268,51 @@ export function DatasetPage() {
                 "Connection",
                 data
                   ? "Connected · " +
-                    (data.origin === "local" ? "browser import" : "FastAPI")
+                    (data.origin === "local"
+                      ? "browser import"
+                      : data.origin === "archive"
+                        ? "verified archive"
+                        : "FastAPI")
                   : "Dataset not connected",
               ],
-              [
-                "Data source",
-                s?.source ?? "Open-Meteo Historical Archive (expected)",
-              ],
+              ["Data source", s?.source ?? "Awaiting dataset"],
               [
                 "Historical period",
                 s
                   ? s.from && s.to
                     ? formatDate(s.from) + " – " + formatDate(s.to)
                     : "Date role unavailable"
-                  : "1 Jan 2019 – 31 Dec 2025 (expected)",
+                  : "Awaiting dataset",
               ],
               ["Missing values", s ? String(s.missing) : "Awaiting dataset"],
               [
                 "Duplicate rows removed",
                 data ? String(data.duplicates) : "Awaiting dataset",
               ],
+              ...(s?.supervised_records != null
+                ? [
+                    [
+                      "Supervised records",
+                      s.supervised_records.toLocaleString("en-US"),
+                    ],
+                  ]
+                : []),
+              ...(s?.rainfall_mean_mm != null
+                ? [
+                    [
+                      "Mean daily rainfall",
+                      s.rainfall_mean_mm.toFixed(2) + " mm",
+                    ],
+                    [
+                      "Maximum observed rainfall",
+                      s.rainfall_max_mm?.toFixed(1) + " mm",
+                    ],
+                    [
+                      "City-days with rain ≥ 1 mm",
+                      s.rain_days?.toLocaleString("en-US"),
+                    ],
+                  ]
+                : []),
               ["Prediction horizon", "Next day"],
             ].map(([k, v]) => (
               <div key={k}>

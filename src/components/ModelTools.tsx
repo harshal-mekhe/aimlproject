@@ -23,36 +23,48 @@ export function ModelMetrics({
     (kind === "regression" || kind === "ensemble") &&
     meta?.metrics?.mse !== undefined
   )
-    metrics.splice(1, 0, ["mse", "MSE", 0, "mm²"]);
+    metrics.splice(1, 0, ["mse", "MSE", "mm²"]);
   return (
     <section className="home-section">
       <div className="section-heading">
         <h2>Evaluation metrics</h2>
         <span className="reference">
           <i className={"dot " + (meta ? "green" : "amber")} />
-          {meta ? "Connected report" : "Historical reference"}
+          {meta
+            ? meta.metric_source || "Measured evaluation"
+            : "Metrics unavailable"}
         </span>
       </div>
       <div className="model-metrics">
-        {metrics.map(([key, label, hist, unit]) => {
-          const val = meta ? meta.metrics[key] : hist;
+        {metrics.map(([key, label, unit]) => {
+          const val = meta?.metrics[key];
           return (
             <div className="stat-card" key={key}>
               <small>{label}</small>
               <strong>
                 {val == null
                   ? "—"
-                  : (meta ? "" : "≈ ") +
+                  : "" +
                     (unit === "%"
                       ? (val * 100).toFixed(2)
                       : Number(val.toFixed(3)).toString())}{" "}
                 <em>{unit}</em>
               </strong>
-              <small>{meta?.evaluation_set ?? g.sample}</small>
+              <small>
+                {meta?.evaluation_set ?? "Awaiting evaluation artifacts"}
+              </small>
             </div>
           );
         })}
       </div>
+      {meta?.report_note && <p className="evidence-note">{meta.report_note}</p>}
+      {meta?.provenance?.reference_differences?.map((d) => (
+        <p className="evidence-note" key={d.metric}>
+          Reference discrepancy for {d.metric}: measured{" "}
+          {d.recomputed.toFixed(3)}, original approximate reference{" "}
+          {d.brief_reference}. {meta.provenance?.comparability}
+        </p>
+      ))}
     </section>
   );
 }
@@ -225,10 +237,10 @@ export function ModelComparison({
               ? {
                   points: rows.map((r) => ({
                     name: r.name,
-                    value: r.metrics[metric] * (info[3] === "%" ? 100 : 1),
+                    value: r.metrics[metric] * (info[2] === "%" ? 100 : 1),
                   })),
                   valueLabel: info[1],
-                  unit: info[3],
+                  unit: info[2],
                 }
               : undefined
           }
@@ -250,9 +262,9 @@ export function ModelComparison({
                     <td>{r.name}</td>
                     <td>
                       {(
-                        r.metrics[metric] * (info[3] === "%" ? 100 : 1)
+                        r.metrics[metric] * (info[2] === "%" ? 100 : 1)
                       ).toFixed(3)}{" "}
-                      {info[3]}
+                      {info[2]}
                     </td>
                   </tr>
                 ))}

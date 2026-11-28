@@ -1,12 +1,18 @@
 import type {
   ApiErrorResponse,
+  DatasetSummary,
   BackendStatus,
   FeatureSchema,
   TrainingReport,
   WeatherObservation,
   PredictionResponse,
 } from "./types";
-const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+export const archiveMode =
+  import.meta.env.VITE_HISTORICAL_ARCHIVE === "1" &&
+  !import.meta.env.VITE_API_BASE_URL;
+const base = (
+  import.meta.env.VITE_API_BASE_URL || (archiveMode ? "/archive" : "/api")
+).replace(/\/$/, "");
 export const configured = Boolean(base);
 export class ApiError extends Error {
   constructor(public detail: ApiErrorResponse) {
@@ -43,17 +49,40 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return (await request(path, init)).json();
 }
 export const api = {
-  status: () => json<BackendStatus>("/status"),
-  schema: () => json<FeatureSchema>("/dataset/schema"),
-  csv: async () => (await request("/dataset/download")).text(),
-  report: () => json<TrainingReport>("/models/report"),
+  summary: () =>
+    json<DatasetSummary>(archiveMode ? "/summary.json" : "/dataset/summary"),
+  status: () => json<BackendStatus>(archiveMode ? "/manifest.json" : "/health"),
+  schema: () =>
+    json<FeatureSchema>(archiveMode ? "/schema.json" : "/dataset/columns"),
+  csv: async () => {
+    if (!archiveMode) return (await request("/dataset/download")).text();
+    const response = await request("/master.csv.gz");
+    if (!response.body) throw Error("The archived master CSV is unavailable.");
+    return new Response(
+      response.body.pipeThrough(new DecompressionStream("gzip")),
+    ).text();
+  },
+  report: () => json<TrainingReport>(archiveMode ? "/models.json" : "/models"),
   observation: (city: string, date: string, signal: AbortSignal) =>
     json<WeatherObservation>(
       "/observations?" + new URLSearchParams({ city, date }),
       { signal },
     ),
+  currentObservation: (city: string, signal: AbortSignal) =>
+    json<WeatherObservation>(
+      "/observations/current?" + new URLSearchParams({ city }),
+      { signal },
+    ),
+  predictCurrent: (city: string) =>
+    json<PredictionResponse>("/predict/current", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city }),
+    }),
+  archiveRows: (file: string) =>
+    json<Record<string, (number | null)[]>>("/" + file),
   predict: (city: string, observation_date: string) =>
-    json<PredictionResponse>("/predictions", {
+    json<PredictionResponse>("/predict/historical", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ city, observation_date }),

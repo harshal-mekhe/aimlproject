@@ -1625,3 +1625,55 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+.evidence-note {
+  font-size: 0.82rem;
+  margin-top: 10px;
+}
+.feature-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.feature-chips code {
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.76rem;
+}
+.result-detail {
+  display: block;
+  font-size: 0.79rem;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 0 0 16px;
+  background: var(--soft);
+}
+.mode-switch button {
+  font-size: 0.81rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.mode-switch button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--blue);
+  box-shadow: var(--shadow);
+}
+.dataset-filters {
+  justify-content: flex-start;
+}
+.dataset-filters label {
+  min-width: 145px;
+}
+.dataset-filters input {
+  margin-top: 5px;
+}

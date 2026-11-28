@@ -30,6 +30,10 @@ export interface FeatureSchema {
 }
 export type Row = Record<string, string>;
 export interface DatasetSummary {
+  supervised_records?: number | null;
+  rainfall_mean_mm?: number;
+  rainfall_max_mm?: number;
+  rain_days?: number;
   records: number;
   columns: number;
   locations: number | null;
@@ -44,7 +48,7 @@ export interface Dataset {
   schema: FeatureSchema | null;
   summary: DatasetSummary;
   cities: string[];
-  origin: "local" | "api";
+  origin: "local" | "api" | "archive";
   filename: string;
   csv: string;
   duplicates: number;
@@ -65,6 +69,20 @@ export interface ChartData {
   valueLabel?: string;
 }
 export interface ModelMetadata {
+  report_note?: string;
+  metric_source?: string;
+  feature_schema_source?: string;
+  features?: string[];
+  label_source?: string;
+  centroid_rainfall_mm?: Record<string, number>;
+  provenance?: {
+    comparability?: string;
+    reference_differences?: {
+      metric: string;
+      brief_reference: number;
+      recomputed: number;
+    }[];
+  };
   selected_model: string;
   evaluation_set: string;
   metrics: Record<string, number>;
@@ -79,18 +97,24 @@ export interface WeatherObservation {
   date: string;
   source: string;
   values: Record<string, string | number | null>;
+  rainfall_history?: { date: string; rainfall_mm: number }[];
   missing_features: string[];
   current_input_verified: boolean;
 }
 export interface RegressionPrediction {
   rainfall_mm: number;
+  raw_mm?: number;
+  error_mm?: number | null;
 }
 export interface ClassificationPrediction {
   rain: boolean;
+  matches_actual?: boolean | null;
   probability?: number;
 }
 export interface EnsemblePrediction {
   rainfall_mm: number;
+  raw_mm?: number;
+  error_mm?: number | null;
 }
 export interface ClusteringAssignment {
   cluster_id: string;
@@ -101,6 +125,11 @@ export interface PredictionResponse {
   observation_date: string;
   prediction_date: string;
   mode: "historical" | "current";
+  period: string;
+  actual_rainfall_mm: number | null;
+  actual_rain: boolean | null;
+  ensemble_minus_regression_mm: number | null;
+  issues: Partial<Record<ModelKind, string>>;
   regression: RegressionPrediction | null;
   classification: ClassificationPrediction | null;
   ensemble: EnsemblePrediction | null;
@@ -118,6 +147,10 @@ export interface ApiErrorResponse {
   fields?: string[];
 }
 export interface BackendStatus {
+  delivery: "archive" | "fastapi";
+  model_errors: Partial<Record<ModelKind, string>>;
+  files?: Record<string, string>;
+  dataset_error?: string;
   dataset_available: boolean;
   models: Record<ModelKind, boolean>;
 }

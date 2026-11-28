@@ -18,6 +18,7 @@ import type {
   PredictionResponse,
 } from "../lib/types";
 import { api } from "../lib/api";
+import { replay } from "../lib/replay";
 import { field, formatDate, nextDay, validDate } from "../lib/dataset";
 import { PageTitle, Panel, Empty, Notice, IconBox } from "../components/UI";
 import { RainfallChart } from "../components/Charts";
@@ -81,6 +82,23 @@ export function PredictionResults({
   result: PredictionResponse | null;
 }) {
   const r = result;
+  const details = [
+    r?.regression?.error_mm != null
+      ? "Estimate minus actual: " + r.regression.error_mm.toFixed(2) + " mm"
+      : "",
+    r?.classification?.matches_actual != null
+      ? (r.classification.matches_actual ? "Matches" : "Differs from") +
+        " the observed class."
+      : "",
+    r?.ensemble_minus_regression_mm != null
+      ? "Difference from regression: " +
+        r.ensemble_minus_regression_mm.toFixed(2) +
+        " mm"
+      : "",
+    r?.clustering
+      ? "Cluster " + r.clustering.cluster_id + " describes the input day."
+      : "",
+  ];
   return (
     <Panel title="Prediction results" extra={<CloudRain size={18} />}>
       <div className="output-grid">
@@ -91,7 +109,7 @@ export function PredictionResults({
               ChartLine,
               "blue",
               r?.regression ? r.regression.rainfall_mm.toFixed(2) + " mm" : "—",
-              "Next-day rainfall amount",
+              "Polynomial Ridge · next-day amount",
             ],
             [
               "Classification",
@@ -113,17 +131,17 @@ export function PredictionResults({
               Layers3,
               "violet",
               r?.ensemble ? r.ensemble.rainfall_mm.toFixed(2) + " mm" : "—",
-              "Independent next-day estimate",
+              "Extra Trees · independent estimate",
             ],
             [
               "Clustering",
               ScatterChart,
               "amber",
               r?.clustering?.label ?? "—",
-              "Pattern of the input observation",
+              "K-Means · input weather pattern",
             ],
           ] as const
-        ).map(([k, I, c, value, note]) => (
+        ).map(([k, I, c, value, note], i) => (
           <div className="output-card" key={k}>
             <div className="inline-title">
               <IconBox icon={I} small color={c} />
@@ -131,9 +149,40 @@ export function PredictionResults({
             </div>
             <strong>{value}</strong>
             <small>{note}</small>
+            {k === "Classification" && (
+              <small>K-Nearest Neighbors · K = 21</small>
+            )}
+            {details[i] && <span className="result-detail">{details[i]}</span>}
+            {r?.issues?.[k.toLowerCase() as keyof typeof r.issues] && (
+              <span className="result-detail">
+                {r.issues[k.toLowerCase() as keyof typeof r.issues]}
+              </span>
+            )}
           </div>
         ))}
       </div>
+      {r?.mode === "historical" && (
+        <div className="academic-note">
+          <Info size={16} />
+          <p>
+            {r.period} · Actual next-day rainfall:{" "}
+            <strong>
+              {r.actual_rainfall_mm === null
+                ? "Unavailable"
+                : r.actual_rainfall_mm.toFixed(2) +
+                  " mm · " +
+                  (r.actual_rain ? "Rain" : "No Rain")}
+            </strong>
+            .
+          </p>
+        </div>
+      )}
+      {r?.regression?.raw_mm != null && r.regression.raw_mm < 0 && (
+        <p>
+          The raw regression output was {r.regression.raw_mm.toFixed(2)} mm. The
+          physical rainfall estimate uses a zero lower bound.
+        </p>
+      )}
       {r?.classification?.probability != null && (
         <p>
           Estimated probabilities depend on model calibration on held-out
@@ -161,6 +210,8 @@ export function PredictionForm() {
     [running, setRunning] = useState(false),
     [error, setError] = useState(""),
     [result, setResult] = useState<PredictionResponse | null>(null);
+  const [mode, setMode] = useState<"historical" | "current">("historical");
+  const [refresh, setRefresh] = useState(0);
   const sequence = useRef(0);
   const selected = Boolean(data?.cities.includes(city.trim())),
     cityField = data && field(data, "city"),
@@ -177,18 +228,17 @@ export function PredictionForm() {
         : [],
     [data, cityField, dateField, city, selected],
   );
-  const target =
+  const historicDay =
     date ||
     (history.length && dateField
-      ? nextDay(history[history.length - 1][dateField])
+      ? history[Math.max(0, history.length - 2)][dateField]
       : "");
-  const observed =
-    target && validDate(target)
-      ? new Date(Date.parse(target) - 86400000).toISOString().slice(0, 10)
-      : "";
-  const remote = data?.origin === "api";
+  const observed = mode === "current" ? (obs?.date ?? "") : historicDay;
+  const target = observed && validDate(observed) ? nextDay(observed) : "";
+  const remote = data?.origin === "api",
+    archive = data?.origin === "archive";
   const readyModels =
-    remote && Object.values(status?.models ?? {}).some(Boolean);
+    (remote || archive) && Object.values(status?.models ?? {}).some(Boolean);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -198,19 +248,26 @@ export function PredictionForm() {
     setObs(null);
     setRunning(false);
     setFetching(false);
-    if (data && selected && observed) {
+    if (data && selected && (mode === "current" || historicDay)) {
       if (remote) {
         setFetching(true);
-        api
-          .observation(city.trim(), observed, controller.signal)
+        const call =
+          mode === "current"
+            ? api.currentObservation(city.trim(), controller.signal)
+            : api.observation(city.trim(), historicDay, controller.signal);
+        call
           .then((o) => {
-            if (active) {
-              if (o.city !== city.trim() || o.date !== observed)
-                throw Error(
-                  "The observation does not match the selected city and date.",
-                );
-              setObs(o);
-            }
+            if (!active) return;
+            if (
+              o.city !== city.trim() ||
+              (mode === "historical" && o.date !== historicDay) ||
+              (mode === "current" &&
+                (!o.current_input_verified || nextDay(o.date) !== todayIndia()))
+            )
+              throw Error(
+                "Observation location, date or freshness verification failed.",
+              );
+            setObs(o);
           })
           .catch((e) => {
             if (active) setError(e.message);
@@ -218,14 +275,15 @@ export function PredictionForm() {
           .finally(() => {
             if (active) setFetching(false);
           });
-      } else setObs(localObservation(data, city.trim(), observed));
+      } else if (mode === "historical")
+        setObs(localObservation(data, city.trim(), historicDay));
     }
     return () => {
       active = false;
       controller.abort();
       sequence.current++;
     };
-  }, [data, city, observed, selected, remote]);
+  }, [data, city, historicDay, selected, remote, mode, refresh]);
   async function run() {
     if (!obs || !readyModels || obs.missing_features.length) return;
     const id = ++sequence.current;
@@ -233,14 +291,19 @@ export function PredictionForm() {
     setError("");
     setResult(null);
     try {
-      const raw = await api.predict(city.trim(), observed);
-      if (!verifiedResult(raw, city.trim(), observed))
+      const raw =
+        archive && data && status
+          ? await replay(data, status, report, city.trim(), observed)
+          : mode === "current"
+            ? await api.predictCurrent(city.trim())
+            : await api.predict(city.trim(), observed);
+      if (raw.mode !== mode || !verifiedResult(raw, city.trim(), observed))
         throw Error(
           "The prediction response failed validation. Check the model and observation metadata.",
         );
       if (
         raw.mode === "current" &&
-        (!obs.current_input_verified || obs.date !== todayIndia())
+        (!obs.current_input_verified || nextDay(obs.date) !== todayIndia())
       )
         throw Error(
           "Current-input verification failed. Request a historical demonstration for this observation.",
@@ -268,14 +331,20 @@ export function PredictionForm() {
   }
   const recent = history.filter((r) => dateField && r[dateField] <= observed);
   const recentRain =
-    rainField && dateField
-      ? recent
-          .filter(
-            (r) => r[rainField] !== "" && Number.isFinite(Number(r[rainField])),
-          )
-          .slice(-30)
-          .map((r) => ({ name: r[dateField], value: Number(r[rainField]) }))
-      : [];
+    mode === "current"
+      ? (obs?.rainfall_history ?? []).map((v) => ({
+          name: v.date,
+          value: v.rainfall_mm,
+        }))
+      : rainField && dateField
+        ? recent
+            .filter(
+              (r) =>
+                r[rainField] !== "" && Number.isFinite(Number(r[rainField])),
+            )
+            .slice(-30)
+            .map((r) => ({ name: r[dateField], value: Number(r[rainField]) }))
+        : [];
   const monthly = useMemo(() => {
     if (!rainField || !dateField) return [];
     const byMonth = new Map<number, { sum: number; count: number }>();
@@ -303,6 +372,35 @@ export function PredictionForm() {
   return (
     <div className="stack">
       <Panel title="Prediction inputs" extra={<FlaskConical size={19} />}>
+        <div className="mode-switch" aria-label="Prediction mode">
+          <button
+            aria-pressed={mode === "historical"}
+            onClick={() => setMode("historical")}
+          >
+            Historical
+          </button>
+          <button
+            aria-pressed={mode === "current"}
+            disabled={!remote}
+            onClick={() => setMode("current")}
+          >
+            Latest completed day
+          </button>
+        </div>
+        {archive && (
+          <p className="evidence-note">
+            This hosted edition replays outputs saved from the fitted Python
+            pipelines.{" "}
+            <a
+              className="text-link"
+              href="/downloads/aquasense-ai-part-2.zip"
+              download
+            >
+              Download the FastAPI project
+            </a>{" "}
+            for on-demand inference and current archive checks.
+          </p>
+        )}
         <div className="two-col">
           <label className="input-field">
             <span>
@@ -342,12 +440,22 @@ export function PredictionForm() {
           </label>
           <label className="input-field">
             <span>
-              <CalendarDays size={16} /> Prediction date
+              <CalendarDays size={16} /> Observation date
             </span>
             <input
               type="date"
-              value={target}
-              disabled={!selected}
+              value={observed}
+              min={
+                mode === "historical"
+                  ? (data?.summary.from ?? undefined)
+                  : undefined
+              }
+              max={
+                mode === "historical"
+                  ? (data?.summary.to ?? undefined)
+                  : undefined
+              }
+              disabled={!selected || mode === "current"}
               onChange={(e) => {
                 setDate(e.target.value);
                 setResult(null);
@@ -355,6 +463,17 @@ export function PredictionForm() {
             />
           </label>
         </div>
+        {target && (
+          <p className="evidence-note">
+            Prediction date · {formatDate(target)}
+          </p>
+        )}
+        {mode === "current" && (
+          <p className="evidence-note">
+            Uses the latest completed local day and 14 consecutive days of
+            archive estimates at the selected grid point.
+          </p>
+        )}
         {!data ? (
           <Notice>
             {loading
@@ -392,7 +511,15 @@ export function PredictionForm() {
         )}
         {error && (
           <div className="error" role="alert">
-            {error}
+            {error}{" "}
+            {mode === "current" && (
+              <button
+                className="text-link"
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                Check availability again
+              </button>
+            )}
           </div>
         )}
         <div className="run-row">
@@ -400,9 +527,12 @@ export function PredictionForm() {
             {fetching
               ? "Loading observation…"
               : obs
-                ? obs.current_input_verified && obs.date === todayIndia()
+                ? obs.current_input_verified &&
+                  nextDay(obs.date) === todayIndia()
                   ? "Verified current input"
-                  : "Historical demonstration"
+                  : archive
+                    ? "Saved historical run"
+                    : "Historical demonstration"
                 : "Awaiting a valid observation"}
           </span>
           <button
@@ -418,10 +548,17 @@ export function PredictionForm() {
             onClick={run}
           >
             <CloudRain size={16} />
-            {running ? "Running models…" : "Run prediction"}
+            {running
+              ? archive
+                ? "Loading run…"
+                : "Running models…"
+              : archive
+                ? "View saved run"
+                : "Run prediction"}
           </button>
         </div>
       </Panel>
+      <PredictionResults result={result} />
       <Panel title="Input observation">
         <dl className="observation-grid">
           <div>
@@ -462,7 +599,13 @@ export function PredictionForm() {
                         .map((x) =>
                           obs.values[x.name] == null
                             ? "—"
-                            : String(obs.values[x.name]) + " " + (x.unit ?? ""),
+                            : (typeof obs.values[x.name] === "number"
+                                ? Number(
+                                    Number(obs.values[x.name]).toFixed(2),
+                                  ).toString()
+                                : String(obs.values[x.name])) +
+                              " " +
+                              (x.unit ?? ""),
                         )
                         .join(" / ")
                     : "—"}
@@ -476,7 +619,6 @@ export function PredictionForm() {
           </div>
         </dl>
       </Panel>
-      <PredictionResults result={result} />
       <div className="two-col">
         <Panel title="Regression vs ensemble">
           <RainfallChart

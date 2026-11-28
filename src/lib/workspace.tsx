@@ -54,14 +54,26 @@ export function Workspace({ children }: { children: ReactNode }) {
           throw Error(
             "Backend unavailable. Check the API connection and retry.",
           );
+        if (!health.value.dataset_available && health.value.dataset_error)
+          throw Error(health.value.dataset_error);
         if (health.value.dataset_available) {
-          const csv = await api.csv();
+          const [csv, verified] = await Promise.all([api.csv(), api.summary()]);
           const imported = parseDataset(
             csv,
             s,
             "aquasense_master_daily.csv",
-            "api",
+            health.value.delivery === "archive" ? "archive" : "api",
           );
+          if (
+            verified.records !== imported.summary.records ||
+            verified.columns !== imported.summary.columns ||
+            verified.missing !== imported.summary.missing ||
+            verified.locations !== imported.summary.locations
+          )
+            throw Error(
+              "CSV and dataset summary disagree. Check the connected dataset and column schema.",
+            );
+          imported.summary = { ...imported.summary, ...verified };
           if (active) setData(imported);
         } else setData((old) => (old?.origin === "local" ? old : null));
       } catch (e) {

@@ -112,28 +112,32 @@ export function Home() {
           <h2>Dataset at a glance</h2>
           <span className="reference">
             <i className={"dot " + (data ? "green" : "amber")} />
-            {data ? "Imported dataset" : "Expected reference values"}
+            {data
+              ? data.origin === "local"
+                ? "Imported dataset"
+                : "Verified master dataset"
+              : "Awaiting dataset"}
           </span>
         </div>
         <div className="stats">
           <DatasetStatCard
             icon={Table2}
             color="blue"
-            value={(data?.summary.records ?? 61368).toLocaleString("en-US")}
+            value={data?.summary.records.toLocaleString("en-US") ?? "—"}
             label="Total records"
             note="Daily weather observations"
           />
           <DatasetStatCard
             icon={Layers3}
             color="violet"
-            value={String(data?.summary.columns ?? 40)}
+            value={String(data?.summary.columns ?? "—")}
             label="Dataset columns"
             note="Features and prediction targets"
           />
           <DatasetStatCard
             icon={MapPin}
             color="teal"
-            value={data ? String(data.summary.locations ?? "—") : "24"}
+            value={data ? String(data.summary.locations ?? "—") : "—"}
             label="Locations"
             note="Selected Maharashtra cities"
           />
@@ -147,7 +151,7 @@ export function Home() {
                     "–" +
                     data.summary.to.slice(0, 4)
                   : "—"
-                : "2019–2025"
+                : "—"
             }
             label="Study period"
             note="Historical data coverage"

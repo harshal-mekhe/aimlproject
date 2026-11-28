@@ -8,21 +8,29 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { Dataset } from "../lib/types";
-import { download } from "../lib/dataset";
+import { download, field } from "../lib/dataset";
 import { Empty } from "./UI";
 export function DatasetTable({ data }: { data: Dataset | null }) {
   const [q, setQ] = useState(""),
     [page, setPage] = useState(0),
     [sort, setSort] = useState({ column: "", direction: 1 });
+  const [city, setCity] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState("");
   const size = 15;
+  const cityKey = data && field(data, "city"),
+    dayKey = data && field(data, "date");
   const filtered = useMemo(() => {
     if (!data) return [];
     const result = data.rows.filter(
       (r) =>
-        !q.trim() ||
-        Object.values(r).some((v) =>
-          v.toLowerCase().includes(q.trim().toLowerCase()),
-        ),
+        (!city || !cityKey || r[cityKey] === city) &&
+        (!from || !dayKey || r[dayKey] >= from) &&
+        (!to || !dayKey || r[dayKey] <= to) &&
+        (!q.trim() ||
+          Object.values(r).some((v) =>
+            v.toLowerCase().includes(q.trim().toLowerCase()),
+          )),
     );
     if (sort.column) {
       const c = sort.column;
@@ -37,7 +45,7 @@ export function DatasetTable({ data }: { data: Dataset | null }) {
       );
     }
     return result;
-  }, [data, q, sort]);
+  }, [data, q, sort, city, from, to, cityKey, dayKey]);
   if (!data)
     return (
       <Empty>
@@ -49,6 +57,71 @@ export function DatasetTable({ data }: { data: Dataset | null }) {
     p = Math.min(page, total - 1);
   return (
     <>
+      <div className="toolbar dataset-filters">
+        {cityKey && (
+          <label>
+            Location
+            <select
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">All locations</option>
+              {data.cities.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {dayKey && (
+          <>
+            <label>
+              From
+              <input
+                type="date"
+                value={from}
+                max={to || data.summary.to || undefined}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPage(0);
+                }}
+              />
+            </label>
+            <label>
+              To
+              <input
+                type="date"
+                value={to}
+                min={from || data.summary.from || undefined}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPage(0);
+                }}
+              />
+            </label>
+          </>
+        )}
+        {(city || from || to) && (
+          <button
+            className="text-link"
+            onClick={() => {
+              setCity("");
+              setFrom("");
+              setTo("");
+              setPage(0);
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+      {from && to && from > to && (
+        <p className="error" role="alert">
+          Choose an end date on or after the start date.
+        </p>
+      )}
       <div className="toolbar">
         <label className="search">
           <Search size={16} />
