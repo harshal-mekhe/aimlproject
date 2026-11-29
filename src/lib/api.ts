@@ -1,3 +1,9 @@
+import type {
+  Catalog,
+  Family,
+  ExplorerResult,
+  ExplorerEvidence,
+} from "./explorer";
 import {
   currentReference,
   issueMonth,
@@ -60,6 +66,82 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return (await request(path, init)).json();
 }
 export const api = {
+  explorerCatalog: async (signal?: AbortSignal) => {
+    const catalog = await json<Catalog>(
+      archiveMode ? "/explorer/catalog.json" : "/explorer/catalog",
+      { signal },
+    );
+    const current = issueMonth(new Date());
+    if (!archiveMode || catalog.issue_month === current) return catalog;
+    const [year, month] = current.split("-").map(Number);
+    return {
+      ...catalog,
+      issue_month: current,
+      months: Array.from({ length: 12 }, (_, i) => ({
+        lead: i + 1,
+        target_month: new Date(Date.UTC(year, month + i, 1))
+          .toISOString()
+          .slice(0, 7),
+      })),
+    };
+  },
+  explorerResult: async (
+    city: string,
+    target_month: string,
+    family: Family,
+    signal?: AbortSignal,
+  ) => {
+    if (!archiveMode)
+      return json<ExplorerResult>("/explorer/prediction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city, target_month, family }),
+        signal,
+      });
+    const results = await json<Record<Family, ExplorerResult>>(
+      "/explorer/cities/" +
+        encodeURIComponent(city) +
+        "/" +
+        target_month.slice(5) +
+        ".json",
+      { signal },
+    );
+    const result = results[family];
+    const current = issueMonth(new Date());
+    if (result.issue_month === current && result.target_month === target_month)
+      return result;
+    const [y, m] = current.split("-").map(Number),
+      [ty, tm] = target_month.split("-").map(Number);
+    const lead = 12 * (ty - y) + tm - m;
+    if (lead < 1 || lead > 12)
+      throw Error("The monthly issue has changed. Refresh the month selector.");
+    const historical = family === "clustering";
+    return {
+      ...result,
+      issue_month: current,
+      target_month,
+      lead,
+      issued_at: new Date().toISOString(),
+      prediction_type: historical
+        ? ("historical_analogues" as const)
+        : ("historical_reference" as const),
+      output: historical ? result.output : {},
+      features: {},
+      units: historical ? result.units : "mm",
+      warnings: [
+        historical
+          ? "Historical observations grouped by the selected calendar month."
+          : "The published fitted run has expired. A fresh run requires the local FastAPI application.",
+      ],
+    };
+  },
+  explorerEvidence: (family: Family, lead: number, signal?: AbortSignal) =>
+    json<ExplorerEvidence>(
+      archiveMode
+        ? "/explorer/backtests/" + family + "/" + lead + ".json"
+        : "/explorer/backtests/" + family + "/" + lead,
+      { signal },
+    ),
   summary: () =>
     json<DatasetSummary>(archiveMode ? "/summary.json" : "/dataset/summary"),
   outlookLocations: (signal?: AbortSignal) =>

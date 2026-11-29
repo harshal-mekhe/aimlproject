@@ -14,6 +14,7 @@ from .schemas import CityRequest, HistoricalRequest, problem
 from .services.dataset_service import DatasetService, MASTER, records
 from .services.model_service import ModelService
 from .services.outlook_service import OutlookService
+from .services.monthly_explorer import Explorer, router as explorer_router
 from .services.prediction_service import observation, predict
 from .services.weather_service import get_current
 
@@ -39,9 +40,21 @@ def create_app(settings=None):
                 state.outlook = OutlookService(state.dataset, settings.model_dir)
             except (OSError, ValueError, KeyError) as exc:
                 state.outlook_error = str(exc)
+        state.explorer = (
+            Explorer(
+                state.dataset,
+                state.models,
+                state.outlook,
+                settings.model_dir,
+                state.report,
+            )
+            if state.dataset is not None
+            else None
+        )
         yield
 
     app = FastAPI(title="AquaSense AI", version="2.0", lifespan=lifespan)
+    app.include_router(explorer_router)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[s.strip() for s in settings.origins],

@@ -54,7 +54,7 @@ export const links = [
   },
   {
     id: "outlook",
-    name: "12-Month Outlook",
+    name: "Monthly Model Explorer",
     icon: CalendarRange,
     group: "Prediction",
   },

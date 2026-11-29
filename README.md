@@ -101,7 +101,7 @@ Only one shared supervised schema was supplied. Its 27 inputs match the fitted r
 6. **Clustering** shows actual assignments, a two-dimensional projection, cluster characteristics and city-level proportions/counts. Lower/higher fitted centroid rainfall determines the interpretation. The system does not forecast next-day weather from the cluster.
 7. **Rainfall Prediction** accepts a city and observation date, displays the underlying record, then runs the available pipelines. Signed error equals the displayed estimate minus actual rainfall. Next-day observations are looked up independently using city and calendar date. A missing subsequent record yields an unknown outcome.
 
-8. **12-Month Rainfall Outlook** displays the next twelve calendar months for any supported city, historical ranges, an annual comparison, backtest scores and available external seasonal totals.
+8. **Monthly Model Explorer** compares fitted monthly approaches and includes the **12-month outlook** for the next twelve calendar months for any supported city, historical ranges, an annual comparison, backtest scores and available external seasonal totals.
 
 **Reproducible Pune example.** Select Pune and 15 July 2025. For 16 July the regression estimate is 19.36 mm, with an error of +17.86 mm against the recorded 1.50 mm. KNN gives Rain with an estimated probability of 1.00. The input observation is cluster 1, wetter conditions. These values were obtained through the historical FastAPI endpoint.
 
@@ -162,7 +162,7 @@ Run `.\.venv\Scripts\python.exe scripts\export_archive.py` from the project root
 
 ## Twelve-month rainfall outlook
 
-Open **12-Month Rainfall Outlook** in the sidebar. The selector covers all 24 city-coordinate locations. **Backtesting** lists each lead's error and baseline comparison. **Method and sources** explains the selection and lists the available ECMWF seasonal forecasts separately.
+Open **Monthly Model Explorer** in the sidebar and select **12-month outlook**. The selector covers all 24 city-coordinate locations. **Backtesting** lists each lead's error and baseline comparison. **Method and sources** explains the selection and lists the available ECMWF seasonal forecasts separately.
 
 ### Forecast dates and inputs
 
@@ -214,3 +214,43 @@ Use the Windows setup above to run the bundled fitted model. The following comma
 Set `AQUASENSE_TEST_NETWORK=1` to include live provider checks. The local application supports on-demand requests. The hosted edition displays dated FastAPI exports. After a published issue expires, it displays the current twelve calendar months using historical medians and labelled ranges until a fresh export is published. The local backend checks for a same-issue provider forecast and accepts only full target months. The November 2026 issue included six complete ECMWF SEAS5 months, December 2026–May 2027. Coverage changes with each provider run.
 
 External seasonal values come from the ECMWF ensemble mean delivered by Open-Meteo under CC BY 4.0. They are displayed as a separate comparison. [ECMWF seasonal guidance](https://www.ecmwf.int/en/forecasts/documentation-and-support/seasonal) · [Open-Meteo seasonal API](https://open-meteo.com/en/docs/seasonal-forecast-api)
+
+
+## Monthly Rainfall Model Explorer
+
+In the sidebar choose **Monthly Model Explorer**, then a city, target month and approach. Changing approach preserves the city and month. The explorer displays experimental outputs from the selected fitted model. The **12-month outlook** tab retains the separately validated choice of baseline or model at each lead.
+
+| Approach | Artifact and target | Explanation |
+| --- | --- | --- |
+| Regression | Newly fitted monthly Ridge estimates the target month's total rainfall. | Scaled numeric and one-hot inputs multiplied by their coefficients give signed contributions in mm. Add the intercept and seasonal median, then floor the result at zero. |
+| Classification | A separate monthly distance-weighted KNN classifies below-normal, near-normal or above-normal monthly totals. | The model returns genuine probabilities and the 21 historical training neighbors used for the vote. Ties on a tercile boundary belong to near normal. |
+| Ensemble learning | The previously fitted 48-tree monthly Extra Trees benchmark estimates the same monthly total as Ridge. | Per-tree estimates show disagreement. Global impurity importance describes the fitted splits. |
+| Clustering | The original fitted daily K-Means assigns historical days from the selected city and calendar month. | City-level PCA, cluster profiles and rainfall distributions describe historical conditions. Historical months are ranked by their distance to the typical profile for that city and calendar month. |
+
+The supervised models use 18,864 direct examples from 2,016 complete city-months. Day-level next-day estimators are independent. The new classifier compared KNN with multinomial logistic regression across the original three validation blocks (July 2022 through December 2023). Labels for training rows use historical city-month terciles available at each origin. Validation and test thresholds are frozen at each fitting cutoff. KNN obtained 0.3446 validation macro-F1 against 0.2487 for logistic regression.
+
+On 2025 held-out outcomes pooled across leads, Ridge MAE was 47.14 mm, monthly Extra Trees MAE was 72.90 mm and the seasonal mean MAE was 46.64 mm. Monthly KNN accuracy was 39.29% against 50.00% for the training-frequency baseline. KNN macro-F1 was 0.3205 against 0.2876 for that baseline. Each of the twelve leads has 288 held-out city-months. Outcomes repeat across leads, and seven years provide only seven calendar-month observations per city.
+
+The explorer shows a historical 10th–90th percentile range for rainfall. KNN probabilities have no established future calibration. The clustering separation scores use the documented historical pre-2025 evaluation sample. Current fitted inference requires a verified completed origin window. If observations are unavailable, the local server returns the actual seasonal reference with the reason. An expired static issue only supplies historical references or observed analogues.
+
+### Explorer API and reproducibility
+
+| Route | Response |
+| --- | --- |
+| GET /api/explorer/catalog | Supported city coordinates, the current twelve selectable months, fitted algorithms and feature names |
+| POST /api/explorer/prediction | Send city, target_month (YYYY-MM) and family (regression, classification, ensemble or clustering). The typed response includes the issue, lead, historical series, selected outcome, explanation and backtest URL where applicable. |
+| GET /api/explorer/backtests/{family}/{lead} | Validation, 2025 test and seasonal benchmark metrics, with scatter or confusion and frequency data |
+| GET /api/explorer/climatology?city=Pune&month=7 | Observed July totals by year, median and historical reference range |
+| GET /api/explorer/profiles?city=Pune&month=7 | Actual historical assignments, projected centroids, profiles, distances and analogues |
+
+The fitted Ridge and classifier, schema, checksum manifest, classification backtest rows and training report are under `backend/trained_models/explorer/`. The integrated service checks provenance against the master CSV and the saved monthly outlook artifact. The React frontend reads the API on demand in local mode and exports of the same responses in the private hosted edition.
+
+From the repository root, after installing the existing project dependencies:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\train_explorer.py
+.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+.\.venv\Scripts\python.exe scripts\export_explorer.py
+```
+
+The training script reloads the saved estimators, reconstructs the fitted outputs and checks the frozen class thresholds. Separate integration tests cover unsupported months, model availability, stale inputs, held-out scores, and K-Means distances, zero-member groups and actual analogues.

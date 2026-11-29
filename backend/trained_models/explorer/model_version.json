@@ -1,0 +1,13 @@
+{
+  "version": "aquasense-monthly-model-explorer-v1",
+  "sklearn_version": "1.8.0",
+  "source_sha256": "36cd90e3b4eb214434132584ae7c13f51f4a8fce04d1788fd1c54894a57f79b5",
+  "outlook_sha256": "72aefb4023e069cd7d0bf489ec3d023a2a0d5c160b200a38f5f868f882eee8e2",
+  "outlook_backtest_sha256": "01cf192b564ae992c9303d738a8b8657a250fcf1abdc889203279ba7226cbf48",
+  "files": {
+    "training_report.json": "2d3e2829cc11a666e34e534788e7b35943a151919819d8a7242374ae049b4651",
+    "classification_backtest.csv": "966e75c55124f0ffd356028d08fcc37cc5fcfb667e533cdfbbe70bd7ecfb0f46",
+    "aquasense_monthly_explorer.pkl": "89e4499dd4bc7eabe3529b75f8baceed5024e139ddd3da1ac506845620f8bada",
+    "feature_schema.json": "8afc13f4dd0d85d895eaa2ade688f22750da50f6c031e626366334ccd1065d29"
+  }
+}

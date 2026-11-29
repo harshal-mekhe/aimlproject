@@ -17,7 +17,7 @@ const PredictionPage = lazy(() =>
   import("./pages/Prediction").then((m) => ({ default: m.PredictionPage })),
 );
 const OutlookPage = lazy(() =>
-  import("./pages/Outlook").then((m) => ({ default: m.OutlookPage })),
+  import("./pages/MonthlyExplorer").then((m) => ({ default: m.MonthlyExplorer })),
 );
 function App() {
   const [page, setPage] = useState(currentPage),

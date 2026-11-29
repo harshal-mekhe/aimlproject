@@ -1,0 +1,337 @@
+.monthly-explorer {
+  min-width: 0;
+}
+.monthly-explorer > .tabs {
+  margin-bottom: 18px;
+}
+.mx-controls {
+  padding: clamp(16px, 2.4vw, 27px);
+}
+.mx-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 22px;
+  align-items: end;
+}
+.mx-selects label span,
+.mx-kicker,
+.mx-choice-top,
+.mx-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mx-selects label span,
+.mx-picker legend {
+  font-size: 0.91rem;
+  font-weight: 650;
+  color: var(--ink);
+  margin-bottom: 7px;
+}
+.mx-selects label > div {
+  position: relative;
+}
+.mx-selects select {
+  appearance: none;
+  width: 100%;
+  padding: 10px 34px 10px 12px;
+  min-height: 43px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.mx-selects label > div > svg {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.mx-issue {
+  min-width: 143px;
+  display: grid;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+}
+.mx-issue small,
+.mx-issue span,
+.mx-provenance small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.mx-issue strong {
+  font-size: 0.99rem;
+}
+.mx-picker {
+  border: 0;
+  padding: 0;
+  margin: 22px 0 0;
+  min-width: 0;
+}
+.mx-picker > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mx-choice {
+  --family: #2967ba;
+  --tint: #edf3ff;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  min-width: 0;
+}
+.mx-choice.mx-classification {
+  --family: #7b56a1;
+  --tint: #f4effb;
+}
+.mx-choice.mx-ensemble {
+  --family: #127d70;
+  --tint: #e9f6f0;
+}
+.mx-choice.mx-clustering {
+  --family: #a86428;
+  --tint: #fcf2e5;
+}
+.mx-choice:hover {
+  border-color: var(--family);
+}
+.mx-choice[aria-pressed="true"] {
+  border-color: var(--family);
+  box-shadow: inset 0 0 0 1px var(--family);
+  background: color-mix(in srgb, var(--family) 5%, var(--card));
+}
+.mx-choice-top {
+  justify-content: space-between;
+  color: var(--family);
+  margin-bottom: 8px;
+}
+.mx-choice-top i {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  width: 30px;
+  border-radius: 7px;
+  background: var(--tint);
+}
+.mx-choice strong,
+.mx-choice small,
+.mx-reference > * {
+  display: block;
+}
+.mx-choice strong {
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.mx-choice small {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.mx-results {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  min-width: 0;
+}
+.mx-result-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid #297b94;
+  border-radius: 11px;
+  padding: 21px 24px;
+  background: color-mix(in srgb, #499bad 6%, var(--card));
+}
+.mx-kicker {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.mx-result-banner h2 {
+  font-size: clamp(1.8rem, 3.4vw, 3rem);
+  margin: 5px 0;
+  letter-spacing: -0.048em;
+}
+.mx-result-banner h2 small {
+  font-size: 1.05rem;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+.mx-result-banner p,
+.mx-reference small,
+.mx-caption,
+.mx-provenance p,
+.mx-details p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.mx-reference {
+  border-left: 1px solid var(--border);
+  padding-left: 25px;
+}
+.mx-reference span {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.mx-reference strong {
+  font-size: 1.4rem;
+}
+.mx-note {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.mx-note svg {
+  flex: none;
+  color: var(--blue);
+}
+.mx-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.mx-results .panel {
+  min-width: 0;
+}
+.mx-figure {
+  min-width: 0;
+  margin-top: 10px;
+}
+.mx-caption {
+  margin-top: 12px;
+  line-height: 1.55;
+}
+.mx-effects {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+.mx-effect {
+  display: grid;
+  grid-template-columns: minmax(95px, 1.3fr) minmax(42px, 2fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+.mx-effect > span {
+  overflow-wrap: anywhere;
+}
+.mx-effect > div {
+  background: var(--soft);
+  border-radius: 3px;
+  height: 8px;
+}
+.mx-effect i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.mx-effect strong {
+  font-variant-numeric: tabular-nums;
+}
+.mx-profiles {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.mx-profiles > div {
+  display: grid;
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 12px;
+}
+.mx-profiles small {
+  color: var(--muted);
+}
+.mx-matrix .mx-diagonal {
+  background: var(--nav-active);
+  font-weight: 700;
+}
+.mx-details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 15px 18px;
+}
+.mx-details summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.mx-details p,
+.mx-features {
+  margin-top: 10px;
+}
+.mx-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 6px 16px;
+}
+.mx-features > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding: 5px 0;
+  font-size: 0.85rem;
+}
+.mx-provenance {
+  padding: 4px 1px 15px;
+}
+.mx-provenance small {
+  display: block;
+  margin-top: 5px;
+}
+@media (max-width: 950px) {
+  .mx-choice {
+    padding: 10px;
+  }
+  .mx-pair {
+    grid-template-columns: 1fr;
+  }
+  .mx-selects {
+    gap: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .mx-picker > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mx-selects {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mx-issue {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+    align-items: center;
+  }
+  .mx-result-banner {
+    flex-direction: column;
+    align-items: start;
+    padding: 15px;
+  }
+  .mx-reference {
+    border: 0;
+    padding: 0;
+  }
+  .mx-reference > * {
+    display: inline;
+    margin-right: 8px;
+  }
+  .mx-results {
+    gap: 12px;
+  }
+  .mx-controls {
+    padding: 14px;
+  }
+}

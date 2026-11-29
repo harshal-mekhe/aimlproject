@@ -1,0 +1,30 @@
+{
+  "features": [
+    "city",
+    "target_season",
+    "latitude",
+    "longitude",
+    "issue_year",
+    "target_year",
+    "issue_sin",
+    "issue_cos",
+    "target_sin",
+    "target_cos",
+    "horizon",
+    "rain_1m_mm",
+    "rain_3m_mm",
+    "rain_6m_mm",
+    "rain_12m_mm",
+    "persistence_mm",
+    "climatology_mean_mm",
+    "climatology_median_mm"
+  ],
+  "class_order": [
+    "Below normal",
+    "Near normal",
+    "Above normal"
+  ],
+  "target": "City-specific below-, near- or above-normal total for the target calendar month.",
+  "class_thresholds": "Create each historical training label using city-month totals observed through issue\u22121; freeze city-specific calendar-month terciles at each validation/test fit cutoff. The operational classifier uses terciles frozen at the final training month.",
+  "input_cutoff": "Previous completed calendar month. All 12 consecutive prior months required."
+}

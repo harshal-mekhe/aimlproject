@@ -422,11 +422,11 @@ function Methods({ info, o }: { info: OutlookInfo; o: Outlook }) {
     </>
   );
 }
-export function OutlookPage() {
+export function OutlookPage({initialCity = ""}: {initialCity?: string} = {}) {
   const [locations, setLocations] = useState<OutlookLocation[]>([]),
     [info, setInfo] = useState<OutlookInfo | null>(null),
     [scores, setScores] = useState<LeadScore[]>([]),
-    [city, setCity] = useState(""),
+    [city, setCity] = useState(initialCity),
     [o, setOutlook] = useState<Outlook | null>(null),
     [error, setError] = useState(""),
     [tab, setTab] = useState("Outlook"),
