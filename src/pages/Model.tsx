@@ -4,6 +4,7 @@ import { useWorkspace } from "../lib/workspace";
 import type { ModelKind } from "../lib/types";
 import { guides } from "../lib/models";
 import { models } from "./Home";
+import { EnsembleDemonstration } from "./EnsembleDemonstration";
 import { PageTitle, Panel, Tabs, IconBox } from "../components/UI";
 import {
   ModelMetrics,
@@ -32,6 +33,9 @@ const chartNames: Record<ModelKind, [string, string][]> = {
 export function ModelPage({ kind }: { kind: ModelKind }) {
   const [tab, setTab] = useState("Explanation");
   const { report, status } = useWorkspace();
+  if (kind === "ensemble" && !status?.models?.ensemble) {
+    return <EnsembleDemonstration />;
+  }
   const meta = report[kind],
     g = guides[kind],
     model = models.find((m) => m[0] === kind)!;
